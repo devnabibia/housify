@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block navbar %}{% include 'navbar2.html' %}{% endblock %}
+{% import 'macros.html' as macro %}
+{% block content %}
+<main class="container content" style="padding-top: 110px;">
+  <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+    <div><h1>Agent dashboard</h1><p class="text-muted">Manage your properties and viewing requests.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('main.listing') }}">Add property</a>
+  </div>
+  <div class="row mb-4">
+    <div class="col-md-6 mb-3"><div class="card card-body"><span class="text-muted">Your properties</span><strong class="h2">{{ listing_count }}</strong></div></div>
+    <div class="col-md-6 mb-3"><div class="card card-body"><span class="text-muted">Viewing bookings</span><strong class="h2">{{ booking_count }}</strong></div></div>
+  </div>
+  <h2 class="h4">Your listings</h2>
+  {% if listings %}{{ macro.displayListings(listings) }}
+  {% else %}<p>You have not published a property yet. <a href="{{ url_for('main.listing') }}">Create your first listing</a>.</p>{% endif %}
+  <h2 class="h4 mt-4">Viewing bookings</h2>
+  {% if bookings %}
+  <div class="table-responsive"><table class="table table-striped">
+    <thead><tr><th>Property</th><th>Visitor</th><th>Email</th><th>Phone</th><th>Date</th><th>Time</th></tr></thead>
+    <tbody>{% for booking in bookings %}
+      <tr><td>{{ booking.listing.title }}</td><td>{{ booking.name }}</td><td>{{ booking.email }}</td><td>{{ booking.contact }}</td><td>{{ booking.timeslot.date }}</td><td>{{ booking.timeslot.start_time }}–{{ booking.timeslot.end_time }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>No viewing bookings yet.</p>{% endif %}
+</main>
+{% endblock %}
