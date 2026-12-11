@@ -1,0 +1,91 @@
+import pytest
+
+from app import create_app, db
+from app.models import Booking, Listing, Timeslot, User
+
+
+@pytest.fixture()
+def app():
+    app = create_app("test")
+    with app.app_context():
+        db.create_all()
+        yield app
+        db.session.remove()
+        db.drop_all()
+
+
+@pytest.fixture()
+def client(app):
+    return app.test_client()
+
+
+def test_home_page_loads(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Housify" in response.data or b"PROPERTIES FOR RENT" in response.data
+
+
+def test_booking_rejects_timeslot_from_another_listing(app, client):
+    with app.app_context():
+        owner = User(username="agent", email="agent@example.com", password="test-password")
+        db.session.add(owner)
+        db.session.flush()
+
+        first_listing = Listing(
+            title="First home", location="karen", description="A home",
+            category="apartment", bedrooms="2 Bedroom", pricing=50000,
+            user=owner,
+        )
+        second_listing = Listing(
+            title="Second home", location="runda", description="Another home",
+            category="bungalow", bedrooms="3 Bedroom", pricing=80000,
+            user=owner,
+        )
+        db.session.add_all([first_listing, second_listing])
+        db.session.flush()
+
+        slot = Timeslot(
+            date=__import__("datetime").date.today(),
+            start_time=__import__("datetime").time(10, 0),
+            end_time=__import__("datetime").time(11, 0),
+            listing_id=first_listing.id,
+        )
+        db.session.add(slot)
+        db.session.commit()
+        listing_id = second_listing.id
+        slot_id = slot.id
+
+    response = client.get(f"/listing/{listing_id}/book/{slot_id}")
+    assert response.status_code == 404
+
+
+def test_already_booked_slot_cannot_be_booked_again(app, client):
+    with app.app_context():
+        owner = User(username="owner", email="owner@example.com", password="test-password")
+        db.session.add(owner)
+        db.session.flush()
+        listing = Listing(
+            title="Available home", location="westlands", description="Nice home",
+            category="apartment", bedrooms="1 Bedroom", pricing=40000,
+            user=owner,
+        )
+        db.session.add(listing)
+        db.session.flush()
+        slot = Timeslot(
+            date=__import__("datetime").date.today(),
+            start_time=__import__("datetime").time(9, 0),
+            end_time=__import__("datetime").time(10, 0),
+            listing_id=listing.id,
+        )
+        db.session.add(slot)
+        db.session.flush()
+        db.session.add(Booking(
+            name="Customer", email="customer@example.com", contact="+254700000000",
+            listing_id=listing.id, lister_id=owner.id, timeslot_id=slot.id,
+        ))
+        db.session.commit()
+        listing_id = listing.id
+        slot_id = slot.id
+
+    response = client.get(f"/listing/{listing_id}/book/{slot_id}")
+    assert response.status_code == 302
