@@ -69,7 +69,7 @@ Production mode fails at startup if `SECRET_KEY` or `DATABASE_URL` is missing. H
 
 ### Important production considerations
 
-- Uploaded photos are stored in `UPLOAD_FOLDER` and served through a safe application route. For Railway, attach a persistent volume mounted at `/data` and set `UPLOAD_FOLDER=/data/housify-uploads`. The application creates the directory at startup. A single mounted volume is suitable for a single app replica; use shared object storage (such as S3-compatible storage) before scaling to multiple replicas.
+- Uploaded photos are stored in `UPLOAD_FOLDER` and served through a safe application route. For Railway, attach a persistent volume mounted at `/data` and set `UPLOAD_FOLDER=/data/housify-uploads`. The application creates the directory at startup. The `/healthz` endpoint checks database connectivity for platform health monitoring. Baseline security response headers and trusted Railway proxy handling are enabled. A single mounted volume is suitable for a single app replica; use shared object storage (such as S3-compatible storage) before scaling to multiple replicas.
 - Review and test all booking flows before accepting real customer appointments.
 - Configure database backups, monitoring, rate limiting, email delivery, and an explicit account recovery flow before public launch.
 - Do not use development secrets or real customer data in test environments.
@@ -96,6 +96,7 @@ Create a feature branch, run the application locally, and test the affected flow
 4. Attach a persistent volume to the web service and mount it at `/data`.
 5. Set `UPLOAD_FOLDER=/data/housify-uploads`.
 6. Run `flask --app manage:app db upgrade` as a pre-deploy/release command before serving traffic.
-7. Verify registration, login, listing creation, image upload, photo retrieval, and viewing bookings.
+7. Configure Railway health checks to use `/healthz`; it returns HTTP 200 only when the application can reach PostgreSQL.
+8. Verify registration, login, listing creation, image upload, photo retrieval, and viewing bookings.
 
 Do not store uploaded photos only in the container filesystem: container files can be replaced during redeploys.
