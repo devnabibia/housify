@@ -114,3 +114,21 @@ def test_property_search_filters_by_category_and_price(app, client):
 def test_invalid_price_filter_redirects_safely(client):
     response = client.get("/?min_price=not-a-number")
     assert response.status_code == 302
+
+
+def test_uploaded_files_are_served_from_configured_directory(app, client, tmp_path):
+    image = tmp_path / "property-photo.txt"
+    image.write_text("test photo content", encoding="utf-8")
+    app.config["UPLOADED_PHOTOS_DEST"] = str(tmp_path)
+
+    response = client.get("/uploads/property-photo.txt")
+    assert response.status_code == 200
+    assert response.data == b"test photo content"
+
+
+def test_upload_directory_is_created_when_app_starts(tmp_path, monkeypatch):
+    from config import TestConfig
+
+    monkeypatch.setattr(TestConfig, "UPLOADED_PHOTOS_DEST", str(tmp_path / "uploads"))
+    create_app("test")
+    assert (tmp_path / "uploads").is_dir()
