@@ -138,7 +138,7 @@ def listing_times(listing_id):
                 Timeslot(date=slot_date, start_time=start_time, end_time=end_time, listing_id=listing.id).save_timeslot()
                 flash("Viewing time published.", "success")
                 return redirect(url_for("main.single_listing", listing_id=listing.id))
-    return render_template("listing_times.html", list_form=form, listing=listing)
+    return render_template("listing_times.html", list_form=form, listing=listing, today=date.today().isoformat())
 
 
 @main.route("/listing/<int:listing_id>")
