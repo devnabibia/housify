@@ -1,351 +1,68 @@
 {% extends 'base.html' %}
-<!-- Navbar block -->
-{% block navbar %}
-
-    {% include 'navbar.html' %}
-
-{% endblock %}
+{% block navbar %}{% include 'navbar.html' %}{% endblock %}
 {% import 'macros.html' as macro %}
-<!-- Content block -->
 {% block content %}
-    <title> {{ title }} </title>
-    <div class="container-fluid">
-
-
-    <div class="landing">
-
-        <div class="landing-page">
-            <div class="cover">
-            <div class="title">
-                    <h2>PROPERTIES FOR RENT</h2>
-                    <p>Want to rent a house or property? Book a viewing now</p>
-                </div>
-
-
-                <nav class="categories">
-                  <div class="nav nav-tabs nav-justified category" id="nav-tab" role="tablist">
-                    <a class="nav-item nav-link cat active" id="all-listings-tab" data-toggle="tab" href="#all-listings" role="tab" aria-controls="all-listings" aria-selected="true">All Listings</a>
-                    <a class="nav-item nav-link cat" id="apartments-tab" data-toggle="tab" href="#apartments" role="tab" aria-controls="apartments" aria-selected="false">Apartments</a>
-                    <a class="nav-item nav-link cat" id="bangalows-tab" data-toggle="tab" href="#bangalows" role="tab" aria-controls="bangalows" aria-selected="false">Bungalows</a>
-                    <a class="nav-item nav-link cat" id="massionette-tab" data-toggle="tab" href="#massionette" role="tab" aria-controls="massionette" aria-selected="false">Massionettes</a>
-                  </div>
-                </nav>
-            </div>
+<main class="container content" style="padding-top: 105px;">
+  <section class="mb-4">
+    <h1>Find your next home</h1>
+    <p>Search homes for rent and book a viewing directly with the listing agent.</p>
+    <form method="get" action="{{ url_for('main.index') }}" class="card card-body">
+      <div class="form-row">
+        <div class="form-group col-md-6">
+          <label for="q">Keyword</label>
+          <input id="q" class="form-control" type="search" name="q" value="{{ search }}" placeholder="Title, area or description">
         </div>
-    </div>
-  <!-- Dummy Data -->
-    <!-- <div class="tab-content" id="nav-tabContent">
-      <div class="tab-pane fade show active" id="all-listings" role="tabpanel" aria-labelledby="all-listings">
-          ...Listings
-          <div class="container content">
-              <div class="row">
-                  <div class="col-sm-6 col-md-4 wrapper">
-                      <div class="text">
-                          <div class="card article">
-                              <a href="#" target="_blank">
-                                  <div class="hovereffect">
-                                      <img class="card-img-top " src="{{url_for('static',filename = 'images/1.jpg')}}" alt="Image of ">
-                                      <div class="overlay">
-                                          Book a viewing
-                                      </div>
-
-                                  </div>
-                              </a>
-                              <div class="card-body">
-                                  <h4 class="card-title">Listing Title for Plot 1</h4>
-
-                                  <hr>
-                                  <p class="metadata">Located in Donholm Area</p>
-                                  <p class="metadata">Priced at $1800 </p>
-                                  <p> <small class="text-muted"> Apartments | Bedrooms 2</small></p>
-                                  <a href="#" class= "btn btn-primary btn-sm">View Details</a>
-                              </div>
-                          </div>
-                      </div>
-                  </div>
-                  <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <div class="hovereffect">
-                                        <img class="card-img-top " src="{{url_for('static',filename = 'images/2.jpg')}}" alt="Image of ">
-                                        <div class="overlay">
-                                            Book a viewing
-                                        </div>
-
-                                    </div>
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing Title for Plot 1</h4>
-                                    <hr>
-                                    <p class="metadata">Located in Donholm Area</p>
-                                    <p class="metadata">Priced at $1800 </p>
-                                    <p> <small class="text-muted"> Apartments | Bedrooms 2</small></p>
-                                    <a href="#" class= "btn btn-primary btn-sm">View Details</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-                        <div class="card article">
-                            <a href="#" target="_blank">
-                                <div class="hovereffect">
-                                    <img class="card-img-top " src="{{url_for('static',filename = 'images/4.jpg')}}" alt="Image of ">
-                                    <div class="overlay">
-                                        Book a viewing
-                                    </div>
-
-                                </div>
-                            </a>
-                            <div class="card-body">
-                                <h4 class="card-title">Listing Title for Plot 1</h4>
-                                <hr>
-                                <p class="metadata">Located in Donholm Area</p>
-                                <p class="metadata">Priced at $1800 </p>
-                                <p> <small class="text-muted"> Apartments | Bedrooms 2</small></p>
-                                <a href="#" class= "btn btn-primary btn-sm">View Details</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-          </div>
-      </div>
-      <div class="tab-pane fade" id="apartments" role="tabpanel" aria-labelledby="apartments">
-          ...Apartments
-          <div class="container content">
-             <div class="row">
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-                        <div class="card article">
-                            <a href="#" target="_blank">
-                                <img class="card-img-top" src="{{url_for('static',filename = 'images/2.jpg')}}" alt="Image of ">
-                            </a>
-                            <div class="card-body">
-                                <h4 class="card-title">Listing description</h4>
-                                <p class="metadata">Agent</p>
-                                <p class="metadata">Location</p>
-                                <hr>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-                        <div class="card article">
-                            <a href="#" target="_blank">
-                                <img class="card-img-top" src="{{url_for('static',filename = 'images/4.jpg')}}" alt="Image of ">
-                            </a>
-                            <div class="card-body">
-                                <h4 class="card-title">Listing description</h4>
-                                <p class="metadata">Agent</p>
-                                <p class="metadata">Location</p>
-                                <hr>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-                        <div class="card article">
-                            <a href="#" target="_blank">
-                                <img class="card-img-top" src="{{url_for('static',filename = 'images/1.jpg')}}" alt="Image of ">
-                            </a>
-                            <div class="card-body">
-                                <h4 class="card-title">Listing description</h4>
-                                <p class="metadata">Agent</p>
-                                <p class="metadata">Location</p>
-                                <hr>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="form-group col-md-3">
+          <label for="location">Neighbourhood</label>
+          <select id="location" name="location" class="form-control">
+            <option value="">Any neighbourhood</option>
+            {% for value, label in [('eastleigh','Eastleigh'),('karen','Karen'),('kileleshwa','Kileleshwa'),('langata','Langata'),('lavington','Lavington'),('muthaiga','Muthaiga'),('ngara','Ngara'),('runda','Runda'),('donholm','Donholm'),('south-B','South B'),('south-C','South C'),('upperhill','Upper Hill'),('westlands','Westlands')] %}
+            <option value="{{ value }}" {% if selected_location == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group col-md-3">
+          <label for="category">Property type</label>
+          <select id="category" name="category" class="form-control">
+            <option value="">Any type</option>
+            {% for value, label in [('apartment','Apartment'),('bungalow','Bungalow'),('maisonette','Maisonette')] %}
+            <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
         </div>
       </div>
-      <div class="tab-pane fade" id="bangalows" role="tabpanel" aria-labelledby="bangalows">
-          ...Banagalows
-          <div class="container content">
-             <div class="row">
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/4.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/2.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/1.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
+      <div class="form-row">
+        <div class="form-group col-md-3">
+          <label for="bedrooms">Bedrooms</label>
+          <select id="bedrooms" name="bedrooms" class="form-control">
+            <option value="">Any</option>
+            {% for value, label in [('bedsitter','Bedsitter'),('1 Bedroom','1 bedroom'),('2 Bedroom','2 bedrooms'),('3 Bedroom','3 bedrooms'),('4 Bedroom','4 bedrooms')] %}
+            <option value="{{ value }}" {% if selected_bedrooms == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
         </div>
+        <div class="form-group col-md-3">
+          <label for="min_price">Minimum rent (KES)</label>
+          <input id="min_price" class="form-control" type="number" min="1" name="min_price" value="{{ min_price }}">
+        </div>
+        <div class="form-group col-md-3">
+          <label for="max_price">Maximum rent (KES)</label>
+          <input id="max_price" class="form-control" type="number" min="1" name="max_price" value="{{ max_price }}">
+        </div>
+        <div class="form-group col-md-3 d-flex align-items-end">
+          <button class="btn btn-primary btn-block" type="submit">Search properties</button>
         </div>
       </div>
-      <div class="tab-pane fade" id="massionette" role="tabpanel" aria-labelledby="massionette">
-          ...Massionettes
-          <div class="container content">
-             <div class="row">
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/4.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/2.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-                <div class="col-sm-6 col-md-4 wrapper">
-                    <div class="text">
-
-                        <div class="">
-                            <div class="card article">
-                                <a href="#" target="_blank">
-                                    <img class="card-img-top" src="{{url_for('static',filename = 'images/1.jpg')}}" alt="Image of ">
-                                </a>
-                                <div class="card-body">
-                                    <h4 class="card-title">Listing description</h4>
-                                    <p class="metadata">Agent</p>
-                                    <p class="metadata">Location</p>
-                                    <hr>
-                                </div>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-        </div>
-        </div>
-      </div>
-    </div> -->
-
-    <!-- Actual Data -->
-
-        <div class="tab-content" id="nav-tabContent">
-          <div class="tab-pane fade show active" id="all-listings" role="tabpanel" aria-labelledby="all-listings">
-
-              <div class="container content">
-                  <div class="row">
-                     <h3 class="property">Featured Listings</h3>
-                    {{macro.displayListings(listing)}}
-                  </div>
-              </div>
-          </div>
-          <div class="tab-pane fade" id="apartments" role="tabpanel" aria-labelledby="apartments">
-
-              <div class="container content">
-                 <div class="row">
-                     <h3 class="property">Featured Apartments</h3>
-
-                      {{macro.displayListings(apartment)}}
-                 </div>
-            </div>
-          </div>
-          <div class="tab-pane fade" id="bangalows" role="tabpanel" aria-labelledby="bangalows">
-
-              <div class="container content">
-                 <div class="row">
-                     <h3 class="property">Featured Bungalows</h3>
-
-                       {{macro.displayListings(bungalow)}}
-                 </div>
-            </div>
-          </div>
-          <div class="tab-pane fade" id="massionette" role="tabpanel" aria-labelledby="massionette">
-
-              <div class="container content">
-                 <div class="row">
-                     <h3 class="property">Featured Massionettes</h3>
-
-                       {{macro.displayListings(massionette)}}
-                 </div>
-            </div>
-          </div>
-        </div>
-    <!-- End Actual Data -->
-
-
-
-
-
-</div>
-
-
+      <a href="{{ url_for('main.index') }}">Clear filters</a>
+    </form>
+  </section>
+  <section>
+    <h2 class="property">Properties <small class="text-muted">({{ result_count }} found)</small></h2>
+    {% if listing %}
+      {{ macro.displayListings(listing) }}
+    {% else %}
+      <div class="alert alert-info">No properties match those filters. Try widening your search.</div>
+    {% endif %}
+  </section>
+</main>
 {% endblock %}
