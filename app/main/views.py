@@ -11,17 +11,54 @@ from .forms import BookingForm, ListingForm, TestForm, UpdateProfile
 
 @main.route("/", methods=["GET"])
 def index():
-    apartments = Listing.query.filter_by(category="apartment").all()
-    bungalows = Listing.query.filter_by(category="bungalow").all()
-    maisonettes = Listing.query.filter_by(category="maisonette").all()
-    listings = Listing.query.order_by(Listing.id.desc()).all()
+    query = Listing.query
+    search = request.args.get("q", "").strip()
+    location = request.args.get("location", "").strip()
+    category = request.args.get("category", "").strip().lower()
+    bedrooms = request.args.get("bedrooms", "").strip()
+    min_price = request.args.get("min_price", "").strip()
+    max_price = request.args.get("max_price", "").strip()
+
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(db.or_(
+            Listing.title.ilike(pattern),
+            Listing.location.ilike(pattern),
+            Listing.description.ilike(pattern),
+        ))
+    if location:
+        query = query.filter(Listing.location == location)
+    if category in {"apartment", "bungalow", "maisonette"}:
+        query = query.filter(Listing.category == category)
+    if bedrooms:
+        query = query.filter(Listing.bedrooms == bedrooms)
+    try:
+        if min_price:
+            query = query.filter(Listing.pricing >= int(min_price))
+        if max_price:
+            query = query.filter(Listing.pricing <= int(max_price))
+    except ValueError:
+        flash("Enter valid numbers for the price range.", "warning")
+        return redirect(url_for("main.index"))
+
+    listings = query.order_by(Listing.id.desc()).all()
     return render_template(
-        "index.html",
-        title="Housify | Find your next home",
-        apartment=apartments,
-        bungalow=bungalows,
-        maisonette=maisonettes,
-        listing=listings,
+        "index.html", title="Housify | Find your next home",
+        listing=listings, search=search, selected_location=location,
+        selected_category=category, selected_bedrooms=bedrooms,
+        min_price=min_price, max_price=max_price, result_count=len(listings),
+    )
+
+
+@main.route("/agent/dashboard")
+@login_required
+def agent_dashboard():
+    listings = Listing.query.filter_by(lister_id=current_user.id).order_by(Listing.id.desc()).all()
+    bookings = Booking.query.filter_by(lister_id=current_user.id).order_by(Booking.id.desc()).all()
+    return render_template(
+        "agent/dashboard.html", title="Agent dashboard | Housify",
+        listings=listings, bookings=bookings,
+        listing_count=len(listings), booking_count=len(bookings),
     )
 
 
@@ -30,14 +67,8 @@ def index():
 def profile(uname):
     user = User.query.filter_by(username=uname).first_or_404()
     listings = Listing.query.filter_by(lister_id=user.id).order_by(Listing.id.desc()).all()
-    bookings = (Booking.query.filter_by(lister_id=user.id).order_by(Booking.id.desc()).all() if user.id == current_user.id else [])
-    return render_template(
-        "profile/profile.html",
-        user=user,
-        title=f"{uname.capitalize()}'s Profile",
-        listings=listings,
-        bookings=bookings,
-    )
+    bookings = Booking.query.filter_by(lister_id=user.id).order_by(Booking.id.desc()).all() if user.id == current_user.id else []
+    return render_template("profile/profile.html", user=user, title=f"{uname.capitalize()}'s Profile", listings=listings, bookings=bookings)
 
 
 @main.route("/listing/new", methods=["GET", "POST"])
@@ -45,15 +76,9 @@ def profile(uname):
 def listing():
     form = ListingForm()
     if form.validate_on_submit():
-        new_listing = Listing(
-            title=form.title.data.strip(),
-            location=form.location.data,
-            category=form.category.data,
-            pricing=form.pricing.data,
-            bedrooms=form.bedrooms.data,
-            description=form.description.data.strip(),
-            user=current_user,
-        )
+        new_listing = Listing(title=form.title.data.strip(), location=form.location.data,
+            category=form.category.data, pricing=form.pricing.data, bedrooms=form.bedrooms.data,
+            description=form.description.data.strip(), user=current_user)
         new_listing.save_listing()
         flash("Property created. Add a cover photo and viewing times.", "success")
         return redirect(url_for("main.listing_times", listing_id=new_listing.id))
@@ -66,10 +91,7 @@ def listing_times(listing_id):
     listing = Listing.query.get_or_404(listing_id)
     if listing.user != current_user:
         abort(403)
-
     form = TestForm()
-
-    # Photo upload is a separate multipart form from the viewing-slot form.
     if request.method == "POST" and "photo" in request.files:
         photo = request.files["photo"]
         if not photo or not photo.filename:
@@ -80,18 +102,11 @@ def listing_times(listing_id):
             db.session.commit()
             flash("Property photo uploaded.", "success")
         return redirect(url_for("main.listing_times", listing_id=listing.id))
-
     if form.validate_on_submit():
         try:
-            slot_date = datetime.strptime(
-                request.form.get("party-date", ""), "%Y-%m-%d"
-            ).date()
-            start_time = datetime.strptime(
-                request.form.get("party-time", ""), "%H:%M"
-            ).time()
-            end_time = datetime.strptime(
-                request.form.get("party-time2", ""), "%H:%M"
-            ).time()
+            slot_date = datetime.strptime(request.form.get("party-date", ""), "%Y-%m-%d").date()
+            start_time = datetime.strptime(request.form.get("party-time", ""), "%H:%M").time()
+            end_time = datetime.strptime(request.form.get("party-time2", ""), "%H:%M").time()
         except ValueError:
             flash("Enter a valid date, start time and end time.", "danger")
         else:
@@ -100,70 +115,37 @@ def listing_times(listing_id):
             elif start_time >= end_time:
                 flash("The end time must be later than the start time.", "danger")
             else:
-                slot = Timeslot(
-                    date=slot_date,
-                    start_time=start_time,
-                    end_time=end_time,
-                    listing_id=listing.id,
-                )
-                slot.save_timeslot()
+                Timeslot(date=slot_date, start_time=start_time, end_time=end_time, listing_id=listing.id).save_timeslot()
                 flash("Viewing time published.", "success")
                 return redirect(url_for("main.single_listing", listing_id=listing.id))
-
     return render_template("listing_times.html", list_form=form, listing=listing)
 
 
 @main.route("/listing/<int:listing_id>")
 def single_listing(listing_id):
     listing = Listing.query.get_or_404(listing_id)
-    timeslots = (
-        Timeslot.query.filter_by(listing_id=listing.id)
-        .order_by(Timeslot.date, Timeslot.start_time)
-        .all()
-    )
+    timeslots = Timeslot.query.filter_by(listing_id=listing.id).order_by(Timeslot.date, Timeslot.start_time).all()
     user = User.query.get_or_404(listing.lister_id)
-    return render_template(
-        "single-listing.html",
-        title=listing.title,
-        listing=listing,
-        timeslots=timeslots,
-        user=user,
-    )
+    return render_template("single-listing.html", title=listing.title, listing=listing, timeslots=timeslots, user=user)
 
 
 @main.route("/listing/<int:listing_id>/book/<int:timeslot_id>", methods=["GET", "POST"])
 def booktime(listing_id, timeslot_id):
     listing = Listing.query.get_or_404(listing_id)
-    timeslot = Timeslot.query.filter_by(
-        id=timeslot_id, listing_id=listing.id
-    ).first_or_404()
-
+    timeslot = Timeslot.query.filter_by(id=timeslot_id, listing_id=listing.id).first_or_404()
     if Booking.query.filter_by(timeslot_id=timeslot.id).first():
         flash("This viewing time has already been booked.", "warning")
         return redirect(url_for("main.single_listing", listing_id=listing.id))
-
     form = BookingForm()
     if form.validate_on_submit():
-        booking = Booking(
-            name=form.name.data.strip(),
-            email=form.email.data.strip().lower(),
-            contact=form.contact.data.strip(),
-            listing_id=listing.id,
-            timeslot_id=timeslot.id,
-            lister_id=listing.lister_id,
-        )
+        booking = Booking(name=form.name.data.strip(), email=form.email.data.strip().lower(),
+            contact=form.contact.data.strip(), listing_id=listing.id,
+            timeslot_id=timeslot.id, lister_id=listing.lister_id)
         db.session.add(booking)
         db.session.commit()
         flash("Your viewing appointment has been booked.", "success")
         return redirect(url_for("main.single_listing", listing_id=listing.id))
-
-    return render_template(
-        "booking.html",
-        title="Book a viewing",
-        booking_form=form,
-        listing=listing,
-        timeslots=[timeslot],
-    )
+    return render_template("booking.html", title="Book a viewing", booking_form=form, listing=listing, timeslots=[timeslot])
 
 
 @main.route("/user/<uname>/update", methods=["GET", "POST"])
@@ -172,7 +154,6 @@ def update_profile(uname):
     user = User.query.filter_by(username=uname).first_or_404()
     if user.id != current_user.id:
         abort(403)
-
     form = UpdateProfile()
     if form.validate_on_submit():
         user.bio = form.bio.data.strip()
@@ -188,7 +169,6 @@ def update_pic(uname):
     user = User.query.filter_by(username=uname).first_or_404()
     if user.id != current_user.id:
         abort(403)
-
     photo = request.files.get("photo")
     if photo and photo.filename:
         filename = photos.save(photo)
