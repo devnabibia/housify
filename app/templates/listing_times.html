@@ -16,7 +16,7 @@
                 <hr>
                 <h4>Image</h4>
                     {% if listing.featured_pic_path %}
-                    <img src="{{url_for('static',filename = listing.featured_pic_path)}}" alt="" height="200" style="width: 40%;">
+                    <img src="{{ url_for('main.uploaded_file', filename=listing.featured_pic_path.split('/')[-1]) }}" alt="" height="200" style="width: 40%;">
                     {% endif %}
 
                     <form action="{{url_for('main.listing_times',listing_id=listing.id)}}" id="image-form" method="post" enctype="multipart/form-data">
@@ -78,7 +78,7 @@
                     <div class="">
 
                         {% if listing.featured_pic_path %}
-                        <img src="{{url_for('static',filename = listing.featured_pic_path)}}" alt="" class="img-thumbnail rounded-circle">
+                        <img src="{{ url_for('main.uploaded_file', filename=listing.featured_pic_path.split('/')[-1]) }}" alt="" class="img-thumbnail rounded-circle">
                         {% else %}
 
                         none
