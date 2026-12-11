@@ -5,7 +5,7 @@
         {% for list in listings %}
                     <div class="col-sm-6 col-md-4">
                         <div class="card article">
-                            <a href="#" target="_blank">
+                            <a href="{{url_for('main.single_listing',listing_id=list.id)}}">
 
 
                                 {% if list.featured_pic_path %}
