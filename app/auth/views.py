@@ -4,6 +4,7 @@ from ..models import User
 from .forms import RegistrationForm, LoginForm
 from .. import db
 from flask_login import login_user, login_required, logout_user
+from urllib.parse import urlparse
 
 #....
 @auth.route('/login',methods=['GET','POST'])
@@ -13,7 +14,10 @@ def login():
         user = User.query.filter_by(email = login_form.email.data).first()
         if user is not None and user.verify_password(login_form.password.data):
             login_user(user,login_form.remember.data)
-            return redirect(request.args.get('next') or url_for('main.index'))
+            next_url = request.args.get('next')
+            if next_url and urlparse(next_url).netloc == '':
+                return redirect(next_url)
+            return redirect(url_for('main.index'))
 
         flash('Invalid username or Password')
 

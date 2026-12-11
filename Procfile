@@ -1,1 +1,1 @@
-web: gunicorn manage:app
+web: gunicorn --workers 2 --threads 4 --timeout 60 --access-logfile - --error-logfile - manage:app

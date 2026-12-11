@@ -1,11 +1,31 @@
-.DS_Store
-virtual/
-*.pyc
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and databases
+.env
+.env.*
+!.env.example
+*.db
+instance/
+
+# Uploaded user content
+app/static/photos/*
+!app/static/photos/.gitkeep
+
+# Editor and OS files
 .vscode/
-venv/
 .idea/
-
-venv/
-.idea/
-
-* __pycache__/
+.DS_Store
+Thumbs.db
