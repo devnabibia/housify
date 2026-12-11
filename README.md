@@ -1,72 +1,87 @@
-# HouseHunt
-This is the Flask module Group project for Moringa Core.
+# Housify
 
-## Description
+Housify is a Flask and PostgreSQL property marketplace. Property owners can publish homes, customers can browse listings, and visitors can request viewing appointments.
 
-A website where real estate agents looking to market their houses can display them and users looking to rent or buy houses can book appointments to view the houses on display
+## Current capabilities
 
-## Features/User Stories
-- The website allows users to view various listings based on categories.
-- An agent can upload a listing
-- An agent caan set time appointments for users to view listed listings
-- Agents can create accounts and sign in for them to list houses.
-- Users can book appointments to view listings
+- Browse property listings and categories.
+- Register and sign in as an agent.
+- Publish property listings and upload photos.
+- Create viewing time slots.
+- Book property viewings.
+- Maintain a basic agent profile.
 
-## Behavior Driven Development
-| Behavior            | Input                         | Output                        |
-| ------------------- | ----------------------------- | ----------------------------- |
-| View all listings based on various \categories | Default Home Page <br> Click on a category to see listings | Displays all listingss |
-| Register as a user | Click `register` on the navbar | Redirects to registration page to sign up |
-| Log in as a user | Click on `log in` | Redirects to log in page |
-| Update your Profile | Click on `Profile` | Redirects to profile page where you can update your bio and profile picture |
-| Upload a listing | Click on `Upload listing`on the navbar | Redirects to listings form page where you may create a new listing|
-| Book appointment to view Listing | Click on `Book View` button when logged in | Creates a new booking appointment  |
+## Technology
 
+- Python 3.11
+- Flask
+- Flask-Login and Flask-WTF
+- SQLAlchemy and Flask-Migrate
+- PostgreSQL
+- Gunicorn
 
-## View Live Site here
-View the complete site [here](https://househunt-group.herokuapp.com/)
+## Local development
 
+1. Install Python 3.11.
+2. Create and activate a virtual environment.
+3. Install dependencies:
 
-## Technologies Used
-    - Python 3.6
-    - Flask Framework
-    - HTML, CSS and Bootstrap
-    - JavaScript
-    - Postgressql
-    - Heroku
+   ```bash
+   python -m pip install --upgrade pip
+   pip install -r requirements.txt
+   ```
 
+4. Copy `.env.example` to `.env` and set a unique `SECRET_KEY`.
+5. Set `APP_ENV=development` and configure `DATABASE_URL` (SQLite is supported for local development).
+6. Initialize or apply database migrations:
 
-## Set-up and Installation
-    1. Clone or download the Repo
-    2. Create a virtual environment:
-        sudo apt-get install python3.6-venv
-        python3.6 -m venv virtual source virtual/bin/activate
-    3. Read the specs and requirements files and Install all the requirements.
-    4. Install dependancies that will create an environment for the app to run:
-        pip3 install -r requirements
-    5. Edit the start.sh file to prepare your environment variables:
-        export DATABASE_URL='postgresql+psycopg2://username:password@localhost/pitchit'
-        export SECRET_KEY='Your secret key'
-        export MAIL_USERNAME='Your email'
-        export MAIL_PASSWORD='Your email password'
-    6. Run database migrations:
-        python manage.py db init
-        python manage.py db migrate -m "initial migration"
-        python manage.py db upgrade
-    7. Run chmod a+x start.py
-    8. Run ./start.py
-    9. Access the application through `localhost:5000`
+   ```bash
+   flask --app manage:app db upgrade
+   ```
 
-### Contributions
-Yet to complete all tests for each model class. If you have ideas you may contribute to this project.
+7. Start the application:
 
-## Known bugs
-No known bugs so far. If found drop me an email.
+   ```bash
+   python manage.py
+   ```
 
+The development server listens on port 5000 by default.
 
-## Contributors
-    - Sophia Murage
-    - Clifford Kasera
-    - Wanjiru Nganga
-    - Adiela Abishua
+## Production deployment
 
+The application is configured to run behind Gunicorn. Set these environment variables in the hosting provider:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `APP_ENV` | Yes | Set to `production`. |
+| `SECRET_KEY` | Yes | Long, random secret; never commit it. |
+| `DATABASE_URL` | Yes | PostgreSQL connection URL. |
+| `PORT` | Provider-managed | The platform's HTTP port. |
+
+Then deploy using the included `Procfile`. Run database migrations as a release/pre-deploy step:
+
+```bash
+flask --app manage:app db upgrade
+```
+
+Production mode fails at startup if `SECRET_KEY` or `DATABASE_URL` is missing. HTTPS deployments use secure session and remember-me cookies. The upload request limit is 8 MB.
+
+### Important production considerations
+
+- Uploaded photos currently use the application's local filesystem. Configure persistent storage or migrate uploads to object storage before running multiple replicas or relying on durable user uploads.
+- Review and test all booking flows before accepting real customer appointments.
+- Configure database backups, monitoring, rate limiting, email delivery, and an explicit account recovery flow before public launch.
+- Do not use development secrets or real customer data in test environments.
+
+## Database migrations
+
+Use Flask-Migrate commands through the Flask CLI:
+
+```bash
+flask --app manage:app db migrate -m "describe schema change"
+flask --app manage:app db upgrade
+```
+
+## Contributing
+
+Create a feature branch, run the application locally, and test the affected flows before opening a pull request.
