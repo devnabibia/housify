@@ -8,14 +8,14 @@ from wtforms import ValidationError
 
 class ListingForm(FlaskForm):
     # images = MultipleFileField('Upload a few images',validators=[FileAllowed(['jpg', 'png']), DataRequired()])
-    title = StringField('Title',validators =[DataDataRequired()])
+    title = StringField('Title',validators =[DataRequired()])
     location = SelectField('Neighbourhood', choices=[('eastleigh', 'Eastleigh'), ('karen', 'Karen'),
                                                      ('kileleshwa', 'Kileleshwa'), ('Langata', 'Langata'),
                                                      ('lavington', 'Lavington'), ('muthaiga', 'Muthaiga'),
                                                      ('ngara', 'Ngara'), ('runda', 'Runda'), ('donholm', 'Donholm'),
                                                      ('south-B', 'South-B'), ('south-C', 'South-C'),
                                                      ('upperhill', 'Upperhill'), ('westlands', 'Westlands')])
-    category = SelectField('Type', validators=[DataDataRequired()], choices=[('apartment', 'Apartment'),
+    category = SelectField('Type', validators=[DataRequired()], choices=[('apartment', 'Apartment'),
                                                                     ('bungalow', 'Bungalow'),
                                                                     ('maisonette', 'Maisonette')])
     bedrooms = SelectField('Size', validators=[DataRequired()], choices=[('bedsitter', 'Bedsitter'), ('1 Bedroom', '1 Bedroom'),
