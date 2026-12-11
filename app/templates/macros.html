@@ -9,7 +9,7 @@
 
 
                                 {% if list.featured_pic_path %}
-                                    <img class="card-img-top" src="{{url_for('static',filename = list.featured_pic_path)}}" alt="Image of ">
+                                    <img class="card-img-top" src="{{ url_for('main.uploaded_file', filename=list.featured_pic_path.split('/')[-1]) }}" alt="Image of ">
                                 {% else %}
                                     <img src="{{url_for('static',filename = 'photos/myhouse.png')}}" alt="" class="card-img-top" style="height:220px">
                                 {% endif %}
