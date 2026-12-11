@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
 from wtforms import StringField, SubmitField, SelectField, IntegerField, DateField, TimeField, TextAreaField, MultipleFileField
-from wtforms.validators import DataRequired, Email
+from wtforms.validators import DataRequired, Email, NumberRange, Regexp
 from ..models import User, Booking
 from flask_wtf.file import FileField, FileAllowed
 from wtforms import ValidationError
@@ -21,7 +21,7 @@ class ListingForm(FlaskForm):
     bedrooms = SelectField('Size', validators=[DataRequired()], choices=[('bedsitter', 'Bedsitter'), ('1 Bedroom', '1 Bedroom'),
                                                                    ('2 Bedroom', '2 Bedroom'), ('3 Bedroom', '3 Bedroom'),
                                                                    ('4 Bedroom', '4 Bedroom')])
-    pricing = IntegerField('Price', validators=[DataRequired()])
+    pricing = IntegerField('Price (KES)', validators=[DataRequired(), NumberRange(min=1, message='Price must be greater than zero.')])
     description = TextAreaField('Description', validators=[DataRequired()])
     # view_date = DateField('Date', validators=[DataRequired()])
     # view_start_time = TimeField('From', validators=[DataRequired()])
@@ -31,7 +31,19 @@ class ListingForm(FlaskForm):
 
 class BookingForm(FlaskForm):
     email = StringField('Your Email Address',validators=[DataRequired(),Email()])
-    contact = StringField('Your Contact',validators =[DataRequired()])
+    contact = StringField('Your Contact', validators=[DataRequired(), Regexp(r'^[0-9+()\s-]{7,20}
+    name = StringField('Your name',validators =[DataRequired()])
+    submit = SubmitField('Book')
+
+
+
+class UpdateProfile(FlaskForm):
+    bio = TextAreaField('Write something about yourself',validators=[DataRequired()])
+    submit = SubmitField('Submit')
+
+class TestForm(FlaskForm):
+    submit = SubmitField('Add Time')
+, message='Enter a valid phone number.')])
     name = StringField('Your name',validators =[DataRequired()])
     submit = SubmitField('Book')
 
