@@ -1,6 +1,7 @@
 import os
 
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_bootstrap import Bootstrap
 from config import config_options
 from flask_sqlalchemy import SQLAlchemy
@@ -26,6 +27,9 @@ def create_app(config_name=None):
         raise ValueError("APP_ENV must be development, test, or production.")
 
     app = Flask(__name__)
+    # Railway terminates HTTPS at its trusted edge proxy. Respect one forwarded
+    # scheme/host hop so generated URLs and secure-cookie handling agree.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.config.from_object(config_options[config_name])
     config_options[config_name].init_app(app)
 
@@ -47,4 +51,13 @@ def create_app(config_name=None):
     app.register_blueprint(auth_blueprint, url_prefix="/auth")
 
     configure_uploads(app, photos)
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response
+
     return app
