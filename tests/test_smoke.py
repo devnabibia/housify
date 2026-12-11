@@ -89,3 +89,28 @@ def test_already_booked_slot_cannot_be_booked_again(app, client):
 
     response = client.get(f"/listing/{listing_id}/book/{slot_id}")
     assert response.status_code == 302
+
+
+def test_property_search_filters_by_category_and_price(app, client):
+    with app.app_context():
+        owner = User(username="search-agent", email="search-agent@example.com", password="test-password")
+        db.session.add(owner)
+        db.session.flush()
+        db.session.add_all([
+            Listing(title="Affordable apartment", location="karen", description="Quiet home",
+                    category="apartment", bedrooms="2 Bedroom", pricing=45000, user=owner),
+            Listing(title="Luxury bungalow", location="runda", description="Large garden",
+                    category="bungalow", bedrooms="3 Bedroom", pricing=150000, user=owner),
+        ])
+        db.session.commit()
+
+    response = client.get("/?category=apartment&min_price=30000&max_price=60000")
+    assert response.status_code == 200
+    assert b"Affordable apartment" in response.data
+    assert b"Luxury bungalow" not in response.data
+    assert b"1 found" in response.data
+
+
+def test_invalid_price_filter_redirects_safely(client):
+    response = client.get("/?min_price=not-a-number")
+    assert response.status_code == 302
