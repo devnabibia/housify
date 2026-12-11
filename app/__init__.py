@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask
 from flask_bootstrap import Bootstrap
 from config import config_options
@@ -19,13 +21,19 @@ migrate = Migrate()
 
 def create_app(config_name=None):
     """Create and configure a Housify application instance."""
-    config_name = config_name or __import__("os").environ.get("APP_ENV", "development")
+    config_name = config_name or os.environ.get("APP_ENV", "development")
     if config_name not in config_options:
         raise ValueError("APP_ENV must be development, test, or production.")
 
     app = Flask(__name__)
     app.config.from_object(config_options[config_name])
     config_options[config_name].init_app(app)
+
+    # Railway volumes (or another persistent disk) should be mounted at
+    # UPLOAD_FOLDER. Ensure the configured directory exists before uploads
+    # are initialized. Local development continues to use app/static/photos.
+    upload_folder = app.config["UPLOADED_PHOTOS_DEST"]
+    os.makedirs(upload_folder, exist_ok=True)
 
     bootstrap.init_app(app)
     db.init_app(app)
