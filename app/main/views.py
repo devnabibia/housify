@@ -1,12 +1,19 @@
 from datetime import date, datetime
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
 
 from . import main
 from .. import db, photos
 from ..models import Booking, Listing, Timeslot, User
 from .forms import BookingForm, ListingForm, TestForm, UpdateProfile
+
+
+@main.route("/uploads/<path:filename>")
+def uploaded_file(filename):
+    # send_from_directory prevents path traversal and serves files from the
+    # configured persistent upload directory (e.g. Railway's mounted volume).
+    return send_from_directory(current_app.config["UPLOADED_PHOTOS_DEST"], filename)
 
 
 @main.route("/", methods=["GET"])
