@@ -1,12 +1,25 @@
 from datetime import date, datetime
 
-from flask import abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
+from sqlalchemy import text
 from flask_login import current_user, login_required
 
 from . import main
 from .. import db, photos
 from ..models import Booking, Listing, Timeslot, User
 from .forms import BookingForm, ListingForm, TestForm, UpdateProfile
+
+
+@main.route("/healthz")
+def healthz():
+    """Readiness endpoint: return healthy only when the database is reachable."""
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Housify health check could not reach the database")
+        return jsonify(status="unhealthy", database="unavailable"), 503
+    return jsonify(status="ok", database="ok"), 200
 
 
 @main.route("/uploads/<path:filename>")
