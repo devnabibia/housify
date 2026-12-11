@@ -30,7 +30,7 @@ def index():
 def profile(uname):
     user = User.query.filter_by(username=uname).first_or_404()
     listings = Listing.query.filter_by(lister_id=user.id).order_by(Listing.id.desc()).all()
-    bookings = Booking.query.filter_by(lister_id=user.id).order_by(Booking.id.desc()).all()
+    bookings = (Booking.query.filter_by(lister_id=user.id).order_by(Booking.id.desc()).all() if user.id == current_user.id else [])
     return render_template(
         "profile/profile.html",
         user=user,
@@ -203,5 +203,4 @@ def update_pic(uname):
 @main.route("/user/profile/booking/")
 @login_required
 def booking():
-    bookings = Booking.query.filter_by(email=current_user.email).order_by(Booking.id.desc()).all()
-    return render_template("booking.html", bookings=bookings, title="My bookings")
+    return redirect(url_for("main.profile", uname=current_user.username))
