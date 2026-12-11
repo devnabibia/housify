@@ -13,7 +13,7 @@
         <div class="col-md-4 picture">
             <!-- Displaying profile photo -->
             {% if user.profile_pic_path %}
-                <img src="{{url_for('static',filename = user.profile_pic_path)}}" alt="" class="img-thumbnail rounded-circle">
+                <img src="{{ url_for('main.uploaded_file', filename=user.profile_pic_path.split('/')[-1]) }}" alt="" class="img-thumbnail rounded-circle">
             {% else %}
                 <img src="{{url_for('static',filename = 'photos/avatar.jpg')}}" alt="" class="img-thumbnail rounded-circle">
             {% endif %}
@@ -115,7 +115,7 @@
 
                         <div class="col-md-4">
                             {% if list.featured_pic_path %}
-                                <img class="card-img-top" src="{{url_for('static',filename = list.featured_pic_path)}}" alt="Image of ">
+                                <img class="card-img-top" src="{{ url_for('main.uploaded_file', filename=list.featured_pic_path.split('/')[-1]) }}" alt="Image of ">
                             {% else %}
                                 <img src="{{url_for('static',filename = 'photos/myhouse.png')}}" alt="" class="card-img-top" style="height:220px">
                             {% endif %}
