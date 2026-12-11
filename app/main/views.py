@@ -1,217 +1,207 @@
-from flask import render_template,request,redirect,url_for,abort
+from datetime import date, datetime
+
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+
 from . import main
-from ..models import Listing, User, Image, Timeslot, Booking
-from .forms import ListingForm, BookingForm, UpdateProfile, TestForm
-from flask_login import login_required, current_user
 from .. import db, photos
+from ..models import Booking, Listing, Timeslot, User
+from .forms import BookingForm, ListingForm, TestForm, UpdateProfile
 
-# Views
-@main.route('/', methods = ['GET', 'POST'])
+
+@main.route("/", methods=["GET"])
 def index():
-    '''
-    View home function that returns the home page
-    '''
-    apartment =  Listing.query.filter_by(category = 'apartment').all()
-    bungalow = Listing.query.filter_by(category="bungalow").all()
-    maisonette = Listing.query.filter_by(category="maisonete")
-    listing = Listing.query.filter_by().all()
+    apartments = Listing.query.filter_by(category="apartment").all()
+    bungalows = Listing.query.filter_by(category="bungalow").all()
+    maisonettes = Listing.query.filter_by(category="maisonette").all()
+    listings = Listing.query.order_by(Listing.id.desc()).all()
+    return render_template(
+        "index.html",
+        title="Housify | Find your next home",
+        apartment=apartments,
+        bungalow=bungalows,
+        maisonette=maisonettes,
+        listing=listings,
+    )
 
 
-
-    title = 'Home | Boma Listing'
-    return render_template('index.html', title = title, apartment = apartment, bungalow = bungalow, maisonette = maisonette, listing = listing)
-
-
-@main.route('/user/<uname>')
+@main.route("/user/<uname>")
 @login_required
 def profile(uname):
-    '''
-    View profile page function that returns the profile page and its data
-    '''
-    user = User.query.filter_by(username = uname).first()
-
-    title = f"{uname.capitalize()}'s Profile"
-
-    get_all_listings = Listing.query.filter_by(lister_id=current_user.id).all()
-    listing = Listing.query.filter_by(lister_id=current_user.id).all()
-    bookings = Booking.query.filter_by(lister_id=current_user.id).all()
-
-
-    if user is None:
-        abort (404)
-
-    return render_template("profile/profile.html", user = user, title=title, listings = get_all_listings, bookings=bookings)
+    user = User.query.filter_by(username=uname).first_or_404()
+    listings = Listing.query.filter_by(lister_id=user.id).order_by(Listing.id.desc()).all()
+    bookings = Booking.query.filter_by(lister_id=user.id).order_by(Booking.id.desc()).all()
+    return render_template(
+        "profile/profile.html",
+        user=user,
+        title=f"{uname.capitalize()}'s Profile",
+        listings=listings,
+        bookings=bookings,
+    )
 
 
-
-
-
-@main.route('/listing/new',methods = ['GET','POST'])
+@main.route("/listing/new", methods=["GET", "POST"])
 @login_required
 def listing():
-    '''
-    View listing function that returns the listing page and data
-    '''
-
-
-    list_form = ListingForm()
-
-    if list_form.validate_on_submit():
-        date = request.form.get("party-date"),
-        start = request.form.get("party-time")
-        stop = request.form.get("party-time2")
-
-        new_listing = Listing( title=list_form.title.data, location=list_form.location.data, category = list_form.category.data, pricing = list_form.pricing.data, bedrooms = list_form.bedrooms.data, description = list_form.description.data,user = current_user)
-
+    form = ListingForm()
+    if form.validate_on_submit():
+        new_listing = Listing(
+            title=form.title.data.strip(),
+            location=form.location.data,
+            category=form.category.data,
+            pricing=form.pricing.data,
+            bedrooms=form.bedrooms.data,
+            description=form.description.data.strip(),
+            user=current_user,
+        )
         new_listing.save_listing()
-
-        # new_timeslot = Timeslot (date = date, start_time = start, end_time = stop,listing_id=new_listing.id)
-        # new_timeslot.save_timeslot()
-        return redirect(url_for('main.listing_times',listing_id=new_listing.id))
-
-    title = 'New Listing'
-    return render_template('listing.html', list_form = list_form)
+        flash("Property created. Add a cover photo and viewing times.", "success")
+        return redirect(url_for("main.listing_times", listing_id=new_listing.id))
+    return render_template("listing.html", list_form=form, title="Add a property")
 
 
-@main.route('/listing/<int:listing_id>/times',methods = ['GET','POST'])
+@main.route("/listing/<int:listing_id>/times", methods=["GET", "POST"])
 @login_required
 def listing_times(listing_id):
-    '''
-    View listing function that returns the listing page and data
-    '''
-    # if current_user.is_authenticated:
-    listing = Listing.query.get(listing_id)
-
-
-    if listing.user!= current_user:
+    listing = Listing.query.get_or_404(listing_id)
+    if listing.user != current_user:
         abort(403)
 
-    list_form = TestForm()
-    if list_form.validate_on_submit():
-        date = request.form.get("party-date"),
-        start = request.form.get("party-time")
-        stop = request.form.get("party-time2")
-        new_timeslot = Timeslot (date = date, start_time = start, end_time = stop,listing_id=listing.id)
-        new_timeslot.save_timeslot()
-        # return redirect(url_for('.listing_times', listing_id = listing_id))
+    form = TestForm()
 
-    list = Listing.query.filter_by(id = listing_id).first()
-    if 'photo' in request.files:
-        filename = photos.save(request.files['photo'])
-        path = f'photos/{filename}'
-        list.featured_pic_path = path
-        db.session.commit()
-        # return redirect(url_for('main.index'))
-
-    title = 'New Listing'
-    return render_template('listing_times.html', list_form = list_form, listing=listing)
-
-
-
-
-
-
-@main.route('/listing/<int:listing_id>')
-def single_listing(listing_id):
-    """View home function that returns the single listing page"""
-
-    # booking_form = BookingForm()
-    listing = Listing.query.get_or_404(listing_id)
-    timeslots = Timeslot.query.filter_by(listing_id=listing.id).all()
-    user = User.query.filter_by(id=listing.lister_id).first()
-
-
-    # if booking_form.validate_on_submit():
-    #     new_booking = Booking(name=booking_form.name.data, email=booking_form.email.data, contact=booking_form.contact.data, listing_id=listing.id, timeslot_id=timeslots.id)
-    #     new_booking.save_booking()
-
-
-    title = 'Home | Boma Listing'
-    return render_template('single-listing.html', title = title, listing=listing, timeslots=timeslots, user=user)
-
-@main.route('/listing/<int:listing_id>/book/<int:timeslot_id>',methods = ['GET','POST'])
-def booktime(listing_id,timeslot_id):
-    """View home function that returns the single listing page"""
-
-    booking_form = BookingForm()
-    # listing = Listing.query.get_or_404(listing_id)
-    timeslots = Timeslot.query.filter_by(id=timeslot_id).all()
-    listing = Listing.query.get_or_404(listing_id)
-    user = User.query.filter_by(id=listing.lister_id).first()
-
-    if booking_form.validate_on_submit():
-        new_booking = Booking(name=booking_form.name.data, email=booking_form.email.data, contact=booking_form.contact.data, listing_id=listing_id, timeslot_id=timeslot_id, lister_id=user.id)
-        new_booking.save_booking()
-        return redirect(url_for('main.index'))
-
-    title = 'Home | Boma Listing'
-    return render_template('booking.html', title = title, booking_form = booking_form, listing=listing, timeslots=timeslots)
-
-
-
-
-
-
-
-
-
-
-
-@main.route('/user/<uname>/update',methods = ['GET','POST'])
-@login_required
-def update_profile(uname):
-    '''
-    View update profile page function that returns the update profile page and its data
-    '''
-    user = User.query.filter_by(username = uname).first()
-    if user is None:
-        abort(404)
-
-    form = UpdateProfile()
+    # Photo upload is a separate multipart form from the viewing-slot form.
+    if request.method == "POST" and "photo" in request.files:
+        photo = request.files["photo"]
+        if not photo or not photo.filename:
+            flash("Choose an image before uploading.", "warning")
+        else:
+            filename = photos.save(photo)
+            listing.featured_pic_path = f"photos/{filename}"
+            db.session.commit()
+            flash("Property photo uploaded.", "success")
+        return redirect(url_for("main.listing_times", listing_id=listing.id))
 
     if form.validate_on_submit():
-        user.bio = form.bio.data
+        try:
+            slot_date = datetime.strptime(
+                request.form.get("party-date", ""), "%Y-%m-%d"
+            ).date()
+            start_time = datetime.strptime(
+                request.form.get("party-time", ""), "%H:%M"
+            ).time()
+            end_time = datetime.strptime(
+                request.form.get("party-time2", ""), "%H:%M"
+            ).time()
+        except ValueError:
+            flash("Enter a valid date, start time and end time.", "danger")
+        else:
+            if slot_date < date.today():
+                flash("A viewing date cannot be in the past.", "danger")
+            elif start_time >= end_time:
+                flash("The end time must be later than the start time.", "danger")
+            else:
+                slot = Timeslot(
+                    date=slot_date,
+                    start_time=start_time,
+                    end_time=end_time,
+                    listing_id=listing.id,
+                )
+                slot.save_timeslot()
+                flash("Viewing time published.", "success")
+                return redirect(url_for("main.single_listing", listing_id=listing.id))
 
-        db.session.add(user)
+    return render_template("listing_times.html", list_form=form, listing=listing)
+
+
+@main.route("/listing/<int:listing_id>")
+def single_listing(listing_id):
+    listing = Listing.query.get_or_404(listing_id)
+    timeslots = (
+        Timeslot.query.filter_by(listing_id=listing.id)
+        .order_by(Timeslot.date, Timeslot.start_time)
+        .all()
+    )
+    user = User.query.get_or_404(listing.lister_id)
+    return render_template(
+        "single-listing.html",
+        title=listing.title,
+        listing=listing,
+        timeslots=timeslots,
+        user=user,
+    )
+
+
+@main.route("/listing/<int:listing_id>/book/<int:timeslot_id>", methods=["GET", "POST"])
+def booktime(listing_id, timeslot_id):
+    listing = Listing.query.get_or_404(listing_id)
+    timeslot = Timeslot.query.filter_by(
+        id=timeslot_id, listing_id=listing.id
+    ).first_or_404()
+
+    if Booking.query.filter_by(timeslot_id=timeslot.id).first():
+        flash("This viewing time has already been booked.", "warning")
+        return redirect(url_for("main.single_listing", listing_id=listing.id))
+
+    form = BookingForm()
+    if form.validate_on_submit():
+        booking = Booking(
+            name=form.name.data.strip(),
+            email=form.email.data.strip().lower(),
+            contact=form.contact.data.strip(),
+            listing_id=listing.id,
+            timeslot_id=timeslot.id,
+            lister_id=listing.lister_id,
+        )
+        db.session.add(booking)
         db.session.commit()
+        flash("Your viewing appointment has been booked.", "success")
+        return redirect(url_for("main.single_listing", listing_id=listing.id))
 
-        return redirect(url_for('.profile',uname=user.username))
+    return render_template(
+        "booking.html",
+        title="Book a viewing",
+        booking_form=form,
+        listing=listing,
+        timeslots=[timeslot],
+    )
 
-    return render_template('profile/update.html',form =form)
+
+@main.route("/user/<uname>/update", methods=["GET", "POST"])
+@login_required
+def update_profile(uname):
+    user = User.query.filter_by(username=uname).first_or_404()
+    if user.id != current_user.id:
+        abort(403)
+
+    form = UpdateProfile()
+    if form.validate_on_submit():
+        user.bio = form.bio.data.strip()
+        db.session.commit()
+        flash("Profile updated.", "success")
+        return redirect(url_for("main.profile", uname=user.username))
+    return render_template("profile/update.html", form=form)
 
 
-
-@main.route('/user/<uname>/update/pic',methods=['POST'])
+@main.route("/user/<uname>/update/pic", methods=["POST"])
 @login_required
 def update_pic(uname):
-    '''
-    View update pic profile function that returns the uppdate profile pic page
-    '''
-    user = User.query.filter_by(username = uname).first()
-    if 'photo' in request.files:
-        filename = photos.save(request.files['photo'])
-        path = f'photos/{filename}'
-        user.profile_pic_path = path
+    user = User.query.filter_by(username=uname).first_or_404()
+    if user.id != current_user.id:
+        abort(403)
+
+    photo = request.files.get("photo")
+    if photo and photo.filename:
+        filename = photos.save(photo)
+        user.profile_pic_path = f"photos/{filename}"
         db.session.commit()
-    return redirect(url_for('main.profile', uname=uname))
+        flash("Profile photo updated.", "success")
+    else:
+        flash("Choose an image to upload.", "warning")
+    return redirect(url_for("main.profile", uname=uname))
 
 
-
-
-
-
-
-@main.route('/user/profile/booking/',methods = ['GET', 'POST'])
+@main.route("/user/profile/booking/")
+@login_required
 def booking():
-    '''
-    View booking function that returns the booking page and data
-    '''
-    get_all_bookings = Timeslot.query.filter_by(listing = listing.id).all()
-    # booking_form = BookingForm()
-
-    # if booking_form.validate_on_submit():
-    #     new_booking = Booking(email=booking_form.email.data, name=booking_form.name.data, contact = booking_form.contact.data)
-    #     new_booking.save_booking()
-
-
-    return render_template('booking.html', booking = get_all_bookings)
+    bookings = Booking.query.filter_by(email=current_user.email).order_by(Booking.id.desc()).all()
+    return render_template("booking.html", bookings=bookings, title="My bookings")
