@@ -14,6 +14,21 @@ depends_on = None
 
 
 def upgrade():
+    # Do not silently discard existing bookings. Stop with a clear message
+    # if historic data already contains multiple bookings for one timeslot.
+    connection = op.get_bind()
+    duplicates = connection.execute(sa.text(
+        "SELECT timeslot_id, COUNT(*) AS booking_count "
+        "FROM booking GROUP BY timeslot_id HAVING COUNT(*) > 1 LIMIT 10"
+    )).fetchall()
+    if duplicates:
+        raise RuntimeError(
+            "Cannot enforce one booking per viewing slot: duplicate bookings "
+            "already exist for timeslot IDs "
+            + ", ".join(str(row[0]) for row in duplicates)
+            + ". Review and resolve these records before retrying the migration."
+        )
+
     with op.batch_alter_table("booking") as batch_op:
         batch_op.alter_column(
             "contact",
