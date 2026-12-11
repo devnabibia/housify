@@ -132,3 +132,30 @@ def test_upload_directory_is_created_when_app_starts(tmp_path, monkeypatch):
     monkeypatch.setattr(TestConfig, "UPLOADED_PHOTOS_DEST", str(tmp_path / "uploads"))
     create_app("test")
     assert (tmp_path / "uploads").is_dir()
+
+
+def test_health_endpoint_checks_database_and_returns_security_headers(client):
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    assert response.json == {"status": "ok", "database": "ok"}
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
+def test_listing_without_cover_photo_renders_placeholder(app, client):
+    with app.app_context():
+        owner = User(username="no-photo-agent", email="no-photo@example.com", password="test-password")
+        db.session.add(owner)
+        db.session.flush()
+        listing = Listing(
+            title="Home without photo", location="karen", description="A home",
+            category="apartment", bedrooms="1 Bedroom", pricing=35000, user=owner,
+        )
+        db.session.add(listing)
+        db.session.commit()
+        listing_id = listing.id
+
+    response = client.get(f"/listing/{listing_id}")
+    assert response.status_code == 200
+    assert b"Property placeholder" in response.data
