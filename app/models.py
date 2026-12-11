@@ -129,10 +129,10 @@ class Booking(db.Model):
     id = db.Column(db.Integer, primary_key = True)
     name = db.Column(db.String(255))
     email = db.Column(db.String(255))
-    contact = db.Column(db.Integer)
+    contact = db.Column(db.String(32))
     listing_id = db.Column(db.Integer, db.ForeignKey('listings.id'))
     lister_id = db.Column(db.Integer, db.ForeignKey('users.id'))
-    timeslot_id = db.Column(db.Integer, db.ForeignKey('timeslots.id'), nullable = False)
+    timeslot_id = db.Column(db.Integer, db.ForeignKey('timeslots.id'), nullable = False, unique=True)
 
 
     @classmethod
