@@ -3,7 +3,7 @@ Flask-Bootstrap4==4.0.2
 Flask-Login==0.6.3
 Flask-Migrate==4.0.5
 Flask-SQLAlchemy==3.0.5
-Flask-Uploads==0.2.1
+Flask-Reuploaded==1.4.0
 Flask-WTF==1.1.1
 gunicorn==21.2.0
 psycopg2-binary==2.9.9
