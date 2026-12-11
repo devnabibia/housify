@@ -47,6 +47,8 @@ class ProdConfig(Config):
 class TestConfig(Config):
     TESTING = True
     WTF_CSRF_ENABLED = False
+    SECRET_KEY = 'test-only-secret'
+    SQLALCHEMY_DATABASE_URI = 'sqlite://'
 
 
 class DevConfig(Config):
